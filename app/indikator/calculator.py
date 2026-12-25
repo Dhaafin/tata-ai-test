@@ -70,6 +70,30 @@ def _parse_float(value: Optional[str]) -> Optional[float]:
     return float(stripped)
 
 
+def _make_result(
+    kode: str,
+    nama: str,
+    status: str,
+    satuan: str,
+    sumber: list[str],
+    catatan: str,
+    nilai_dasar: Optional[float] = None,
+    target: Optional[float] = None,
+    capaian: Optional[float] = None,
+) -> dict[str, Any]:
+    return {
+        "kode": kode,
+        "nama": nama,
+        "status": status,
+        "nilai_dasar": nilai_dasar,
+        "target": target,
+        "capaian": capaian,
+        "satuan": satuan,
+        "sumber": sumber,
+        "catatan": catatan,
+    }
+
+
 def calculate_indicators(
     csv_path: Optional[Path] = None,
     docs_dir: Optional[Path] = None,
@@ -96,34 +120,30 @@ def calculate_indicators(
             # Edge case 1: Data kosong -> "belum ada data" (bukan nol)
             if pembilang is None or penyebut is None:
                 results.append(
-                    {
-                        "kode": kode,
-                        "nama": nama,
-                        "status": "belum ada data",
-                        "nilai_dasar": None,
-                        "target": target_csv_val,
-                        "capaian": None,
-                        "satuan": satuan,
-                        "sumber": sumber,
-                        "catatan": "Data pembilang atau penyebut kosong; sesuai pedoman dilaporkan 'belum ada data', bukan nol.",
-                    }
+                    _make_result(
+                        kode=kode,
+                        nama=nama,
+                        status="belum ada data",
+                        target=target_csv_val,
+                        satuan=satuan,
+                        sumber=sumber,
+                        catatan="Data pembilang atau penyebut kosong; sesuai pedoman dilaporkan 'belum ada data', bukan nol.",
+                    )
                 )
                 continue
 
             # Edge case 2: Pembagi nol -> "tidak valid"
             if penyebut == 0.0:
                 results.append(
-                    {
-                        "kode": kode,
-                        "nama": nama,
-                        "status": "tidak valid",
-                        "nilai_dasar": None,
-                        "target": target_csv_val,
-                        "capaian": None,
-                        "satuan": satuan,
-                        "sumber": sumber,
-                        "catatan": "Penyebut bernilai nol; sesuai pedoman pembagi nol berarti tidak valid.",
-                    }
+                    _make_result(
+                        kode=kode,
+                        nama=nama,
+                        status="tidak valid",
+                        target=target_csv_val,
+                        satuan=satuan,
+                        sumber=sumber,
+                        catatan="Penyebut bernilai nol; sesuai pedoman pembagi nol berarti tidak valid.",
+                    )
                 )
                 continue
 
@@ -131,20 +151,19 @@ def calculate_indicators(
             if kode in rules.unratified_codes or satuan == "per_1000":
                 nilai_dasar = round((pembilang / penyebut) * 1000.0, 4)
                 results.append(
-                    {
-                        "kode": kode,
-                        "nama": nama,
-                        "status": "rumus belum disahkan",
-                        "nilai_dasar": nilai_dasar,
-                        "target": 1.0,
-                        "capaian": None,
-                        "satuan": satuan,
-                        "sumber": [target_csv.name, rules.definisi_file],
-                        "catatan": (
+                    _make_result(
+                        kode=kode,
+                        nama=nama,
+                        status="rumus belum disahkan",
+                        nilai_dasar=nilai_dasar,
+                        target=1.0,
+                        satuan=satuan,
+                        sumber=[target_csv.name, rules.definisi_file],
+                        catatan=(
                             f"Nilai dasar {nilai_dasar} per 1.000 penduduk (target maks 1, makin kecil makin baik), "
                             "namun rumus capaian belum disahkan sehingga capaian tidak dihitung."
                         ),
-                    }
+                    )
                 )
                 continue
 
@@ -159,17 +178,15 @@ def calculate_indicators(
                     target_note = f"Target kosong di CSV; diambil dari pedoman aktif {rules.pedoman_file} ({target}%)."
                 else:
                     results.append(
-                        {
-                            "kode": kode,
-                            "nama": nama,
-                            "status": "tidak valid",
-                            "nilai_dasar": round(nilai_dasar, 2),
-                            "target": None,
-                            "capaian": None,
-                            "satuan": satuan,
-                            "sumber": sumber,
-                            "catatan": "Target indikator tidak ditemukan di CSV maupun pedoman aktif.",
-                        }
+                        _make_result(
+                            kode=kode,
+                            nama=nama,
+                            status="tidak valid",
+                            nilai_dasar=round(nilai_dasar, 2),
+                            satuan=satuan,
+                            sumber=sumber,
+                            catatan="Target indikator tidak ditemukan di CSV maupun pedoman aktif.",
+                        )
                     )
                     continue
 
@@ -181,17 +198,17 @@ def calculate_indicators(
                 else ""
             )
             results.append(
-                {
-                    "kode": kode,
-                    "nama": nama,
-                    "status": "valid",
-                    "nilai_dasar": round(nilai_dasar, 2),
-                    "target": target,
-                    "capaian": capaian,
-                    "satuan": satuan,
-                    "sumber": sumber,
-                    "catatan": f"{target_note}{extra}",
-                }
+                _make_result(
+                    kode=kode,
+                    nama=nama,
+                    status="valid",
+                    nilai_dasar=round(nilai_dasar, 2),
+                    target=target,
+                    capaian=capaian,
+                    satuan=satuan,
+                    sumber=sumber,
+                    catatan=f"{target_note}{extra}",
+                )
             )
 
     return results
