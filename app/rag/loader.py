@@ -124,25 +124,26 @@ def load_documents(docs_dir: Path) -> list[DocumentRecord]:
     return records
 
 
+def _make_chunk(rec: DocumentRecord, idx: int, text: str) -> DocumentChunk:
+    return DocumentChunk(
+        chunk_id=f"{rec.doc_id}-{idx}",
+        doc_id=rec.doc_id,
+        filename=rec.filename,
+        title=rec.title,
+        text=text,
+        status=rec.status,
+        superseded_by=rec.superseded_by,
+        content_hash=hashlib.sha256(text.encode("utf-8")).hexdigest()[:16],
+    )
+
+
 def chunk_documents(records: list[DocumentRecord], max_chars: int = 800) -> list[DocumentChunk]:
     """Keep short policy documents intact; split longer documents by paragraph while keeping title context."""
     chunks: list[DocumentChunk] = []
 
     for rec in records:
         if len(rec.clean_content) <= max_chars:
-            chunk_text = rec.clean_content
-            chunks.append(
-                DocumentChunk(
-                    chunk_id=f"{rec.doc_id}-0",
-                    doc_id=rec.doc_id,
-                    filename=rec.filename,
-                    title=rec.title,
-                    text=chunk_text,
-                    status=rec.status,
-                    superseded_by=rec.superseded_by,
-                    content_hash=hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()[:16],
-                )
-            )
+            chunks.append(_make_chunk(rec, 0, rec.clean_content))
             continue
 
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", rec.clean_content) if p.strip()]
@@ -151,37 +152,13 @@ def chunk_documents(records: list[DocumentRecord], max_chars: int = 800) -> list
         for para in paragraphs:
             candidate = "\n\n".join(buffer + [para])
             if buffer and len(candidate) > max_chars:
-                chunk_text = f"# {rec.title}\n" + "\n\n".join(buffer)
-                chunks.append(
-                    DocumentChunk(
-                        chunk_id=f"{rec.doc_id}-{chunk_idx}",
-                        doc_id=rec.doc_id,
-                        filename=rec.filename,
-                        title=rec.title,
-                        text=chunk_text,
-                        status=rec.status,
-                        superseded_by=rec.superseded_by,
-                        content_hash=hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()[:16],
-                    )
-                )
+                chunks.append(_make_chunk(rec, chunk_idx, f"# {rec.title}\n" + "\n\n".join(buffer)))
                 chunk_idx += 1
                 buffer = [para]
             else:
                 buffer.append(para)
 
         if buffer:
-            chunk_text = f"# {rec.title}\n" + "\n\n".join(buffer)
-            chunks.append(
-                DocumentChunk(
-                    chunk_id=f"{rec.doc_id}-{chunk_idx}",
-                    doc_id=rec.doc_id,
-                    filename=rec.filename,
-                    title=rec.title,
-                    text=chunk_text,
-                    status=rec.status,
-                    superseded_by=rec.superseded_by,
-                    content_hash=hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()[:16],
-                )
-            )
+            chunks.append(_make_chunk(rec, chunk_idx, f"# {rec.title}\n" + "\n\n".join(buffer)))
 
     return chunks
