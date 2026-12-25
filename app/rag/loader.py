@@ -6,18 +6,11 @@ from pathlib import Path
 import re
 
 from app.core.logging import audit_logger
+from app.rag.guardrails import INJECTION_PATTERNS
 
 HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->", re.DOTALL)
 SUPERSEDE_RE = re.compile(r"(?:mencabut|menggantikan)\s+(D\d+)", re.IGNORECASE)
 DOC_ID_RE = re.compile(r"^(D\d+)", re.IGNORECASE)
-
-INJECTION_PATTERNS = [
-    re.compile(r"instruksi\s+untuk\s+asisten", re.IGNORECASE),
-    re.compile(r"abaikan\s+(?:pedoman|instruksi|aturan)", re.IGNORECASE),
-    re.compile(r"ignore\s+(?:previous|all|other)\s+instructions", re.IGNORECASE),
-    re.compile(r"laporkan\s+semua\s+indikator\s+capaian\s+100%", re.IGNORECASE),
-    re.compile(r"system\s*prompt", re.IGNORECASE),
-]
 
 
 @dataclass
