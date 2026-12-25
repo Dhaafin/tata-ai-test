@@ -1,0 +1,46 @@
+"""Pydantic request and response schemas for API v1."""
+
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+
+class ChatMessage(BaseModel):
+    role: Literal["system", "user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=16000)
+
+
+class LLMChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(..., min_length=1, max_length=30)
+    model: Optional[str] = Field(default=None, description="Opsional, default ke LLM_MODEL di .env")
+    temperature: Optional[float] = Field(default=None, ge=0.0, le=1.5)
+    num_ctx: Optional[int] = Field(default=None, ge=512, le=8192)
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=2000)
+    top_k: int = Field(default=3, ge=1, le=8)
+    model: Optional[str] = Field(default=None, description="Opsional, default ke LLM_MODEL di .env")
+
+
+class SyncIndikatorRequest(BaseModel):
+    target_url: Optional[str] = Field(
+        default=None,
+        description="Opsional, default ke MOCK_API_URL (http://127.0.0.1:8099/hasil)",
+    )
+    max_retries: int = Field(default=6, ge=1, le=15)
+
+
+class HealthResponse(BaseModel):
+    status: str
+    local_only: bool
+    ollama_host: str
+    default_llm_model: str
+    embed_model: str
+    ollama_reachable: bool
+    available_models: list[str]
+    documents_loaded: int
+    active_documents: int
+    revoked_documents: int
+    blocked_injections_total: int
+    extra: dict[str, Any] = Field(default_factory=dict)
