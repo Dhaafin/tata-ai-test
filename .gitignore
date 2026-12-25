@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & local caches
+.env
+.cache/
+*.log
+
+# Excluded per workspace preference
+Task Details/
+scripts/
+docs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
