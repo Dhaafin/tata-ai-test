@@ -9,6 +9,7 @@ from app.rag.retriever import retriever
 from app.services.ollama import ollama_client
 
 router = APIRouter(tags=["1. Private AI Gateway"])
+llm_router = APIRouter(prefix="/llm", dependencies=[RequireAPIKey])
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -39,11 +40,8 @@ async def health_check() -> HealthResponse:
     )
 
 
-@router.post("/llm/chat")
-async def llm_chat(
-    body: LLMChatRequest,
-    key_id: str = RequireAPIKey,
-) -> dict:
+@llm_router.post("/chat")
+async def llm_chat(body: LLMChatRequest) -> dict:
     """Authenticated local LLM chat endpoint for internal office applications."""
     result = await ollama_client.chat(
         messages=[m.model_dump() for m in body.messages],
@@ -52,19 +50,17 @@ async def llm_chat(
         num_ctx=body.num_ctx,
     )
     return {
-        "client_key_id": key_id,
         "local_only": True,
         **result,
     }
 
 
-@router.get("/llm/models")
-async def llm_models(key_id: str = RequireAPIKey) -> dict:
+@llm_router.get("/models")
+async def llm_models() -> dict:
     """List locally installed and currently loaded Ollama models (authenticated)."""
     installed = await ollama_client.list_models()
     running = await ollama_client.running_models()
     return {
-        "client_key_id": key_id,
         "default_llm_model": settings.LLM_MODEL,
         "embed_model": settings.EMBED_MODEL,
         "installed": [
@@ -83,3 +79,6 @@ async def llm_models(key_id: str = RequireAPIKey) -> dict:
             for m in running
         ],
     }
+
+
+router.include_router(llm_router)
