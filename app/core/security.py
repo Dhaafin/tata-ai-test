@@ -4,7 +4,7 @@ import hashlib
 import secrets
 from typing import Optional
 
-from fastapi import Depends, HTTPException, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
@@ -19,6 +19,7 @@ def _key_fingerprint(key: str) -> str:
 
 
 def verify_api_key(
+    request: Request,
     x_api_key: Optional[str] = Security(api_key_header),
     bearer: Optional[HTTPAuthorizationCredentials] = Security(bearer_scheme),
 ) -> str:
@@ -40,7 +41,9 @@ def verify_api_key(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return _key_fingerprint(candidate)
+    key_id = _key_fingerprint(candidate)
+    request.state.key_id = key_id
+    return key_id
 
 
 RequireAPIKey = Depends(verify_api_key)

@@ -23,12 +23,14 @@ async def audit_log_middleware(request: Request, call_next: Callable) -> Respons
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000.0
     client_host = request.client.host if request.client else "unknown"
+    key_id = getattr(request.state, "key_id", "-")
     audit_logger.info(
-        "method=%s path=%s status=%d latency_ms=%.1f client=%s",
+        "method=%s path=%s status=%d latency_ms=%.1f client=%s key_id=%s",
         request.method,
         request.url.path,
         response.status_code,
         elapsed_ms,
         client_host,
+        key_id,
     )
     return response
