@@ -19,10 +19,17 @@ HISTORICAL_QUERY_RE = re.compile(
     r"\b(?:d01|2025|lama|sebelumnya|dicabut|terdahulu|perubahan|bandingkan)\b",
     re.IGNORECASE,
 )
+ID_STOPWORDS = {
+    "apa", "apakah", "ada", "adalah", "atau", "bagaimana", "berapa", "bila",
+    "bisa", "dan", "dari", "dengan", "di", "ini", "itu", "jika", "juga",
+    "kapan", "karena", "ke", "mana", "mengapa", "oleh", "pada", "saat",
+    "saja", "sebagai", "sekarang", "siapa", "sudah", "tentang", "tidak",
+    "untuk", "yang",
+}
 
 
 def tokenize(text: str) -> list[str]:
-    return TOKEN_RE.findall(text.lower())
+    return [t for t in TOKEN_RE.findall(text.lower()) if t not in ID_STOPWORDS]
 
 
 @dataclass
@@ -63,6 +70,10 @@ class HybridRRFRetriever:
         self._chunk_vectors: dict[str, np.ndarray] = {}
         self._dense_ready: bool = False
         self._last_dir_signature: str = ""
+
+    @property
+    def dense_ready(self) -> bool:
+        return self._dense_ready
 
     def _dir_signature(self) -> str:
         if not self.docs_dir.exists():

@@ -29,7 +29,7 @@ async def list_documents() -> dict:
     """Inspect loaded documents, their lifecycle status (aktif/dicabut), and blocked prompt injections."""
     await retriever.build_index(force=False)
     return {
-        "retrieval_mode": "hybrid_rrf" if retriever._dense_ready else "bm25_only_fallback",
+        "retrieval_mode": "hybrid_rrf" if retriever.dense_ready else "bm25_only_fallback",
         "documents": [
             {
                 "doc_id": d.doc_id,
@@ -53,5 +53,5 @@ async def reload_documents() -> dict:
         "reloaded": True,
         "documents_loaded": len(retriever.documents),
         "chunks_indexed": len(retriever.chunks),
-        "dense_ready": retriever._dense_ready,
+        "dense_ready": retriever.dense_ready,
     }
