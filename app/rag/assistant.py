@@ -59,6 +59,16 @@ class DocumentAssistant:
         model: Optional[str] = None,
     ) -> dict[str, Any]:
         retrieval = await self.retriever.retrieve(question, top_k=top_k)
+        retrieved_chunks = [
+            {
+                "filename": h.chunk.filename,
+                "status": h.chunk.status,
+                "rrf_score": h.rrf_score,
+                "bm25_score": h.bm25_score,
+                "dense_score": h.dense_score,
+            }
+            for h in retrieval.hits
+        ]
 
         if not retrieval.has_sufficient_evidence or not retrieval.hits:
             return {
@@ -67,16 +77,7 @@ class DocumentAssistant:
                 "sources": [],
                 "abstained": True,
                 "retrieval_mode": retrieval.mode,
-                "retrieved_chunks": [
-                    {
-                        "filename": h.chunk.filename,
-                        "status": h.chunk.status,
-                        "rrf_score": h.rrf_score,
-                        "bm25_score": h.bm25_score,
-                        "dense_score": h.dense_score,
-                    }
-                    for h in retrieval.hits
-                ],
+                "retrieved_chunks": retrieved_chunks,
                 "metrics": {
                     "latency_ms": 0.0,
                     "prompt_tokens": 0,
@@ -126,16 +127,7 @@ class DocumentAssistant:
             "sources": sources,
             "abstained": abstained,
             "retrieval_mode": retrieval.mode,
-            "retrieved_chunks": [
-                {
-                    "filename": h.chunk.filename,
-                    "status": h.chunk.status,
-                    "rrf_score": h.rrf_score,
-                    "bm25_score": h.bm25_score,
-                    "dense_score": h.dense_score,
-                }
-                for h in retrieval.hits
-            ],
+            "retrieved_chunks": retrieved_chunks,
             "metrics": llm_result["metrics"],
         }
 
