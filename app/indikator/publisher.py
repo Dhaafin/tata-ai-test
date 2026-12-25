@@ -41,6 +41,7 @@ async def publish_one(
 
     for attempt in range(1, max_retries + 1):
         attempts = attempt
+        delay = base_delay * (2 ** (attempt - 1)) + random.uniform(0.0, 0.1)
         try:
             resp = await client.post(url, json=payload, headers=headers)
             last_status = resp.status_code
@@ -66,7 +67,6 @@ async def publish_one(
 
             if resp.status_code == 503:
                 last_error = resp.text
-                delay = base_delay * (2 ** (attempt - 1)) + random.uniform(0.0, 0.1)
                 audit_logger.warning(
                     "indikator_sync_retry kode=%s attempt=%d status=503 sleep=%.2fs",
                     payload["kode"],
@@ -88,7 +88,6 @@ async def publish_one(
 
         except httpx.RequestError as exc:
             last_error = str(exc)
-            delay = base_delay * (2 ** (attempt - 1)) + random.uniform(0.0, 0.1)
             await asyncio.sleep(delay)
 
     return {
