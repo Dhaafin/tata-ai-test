@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tata.id — Private AI Server (Offline Demo)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3e8;
+      --text: #1b2430;
+      --muted: #5c6672;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.secondary:hover { background: #f1f3f5; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.err { background: var(--err-bg); color: var(--err-text); }
+
+    nav.tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    nav.tabs button {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      padding: 11px 16px;
+    }
+    nav.tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    .chat-log {
+      min-height: 340px;
+      max-height: 480px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafbfc;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+    }
+    .msg.user { background: #e8f0fe; align-self: flex-end; max-width: 85%; }
+    .msg.bot { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; max-width: 95%; }
+    .msg.error { background: var(--err-bg); color: var(--err-text); border: 1px solid #fecaca; }
+    .msg-meta {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .quick-prompts button {
+      font-size: 12px;
+      padding: 4px 9px;
+      font-weight: 500;
+    }
+    .ask-row { display: flex; gap: 8px; }
+    .ask-row input { flex: 1; }
+
+    .doc-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .doc-item .doc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f8fafc; font-weight: 600; font-size: 12px; color: var(--muted); }
+    code, pre {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      max-height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Tata.id — Private AI Server</h1>
+      <p>100% Lokal / Offline · FastAPI + Ollama · Hybrid RRF RAG + Deterministic Pipeline</p>
+    </div>
+    <div class="controls">
+      <label class="muted" for="apiKeyInput">API Key:</label>
+      <input id="apiKeyInput" type="password" value="tata-dev-key-2026" placeholder="Kosongkan untuk tes 401" style="width: 185px;" />
+      <select id="modelSelect" title="Model LLM lokal">
+        <option value="qwen2.5:3b">qwen2.5:3b (Default)</option>
+        <option value="gemma3:4b">gemma3:4b (Pembanding)</option>
+      </select>
+      <span id="healthBadge" class="pill warn">Memeriksa server...</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="assistant">1. Asisten Dokumen (RAG)</button>
+    <button data-tab="indikator">2. Indikator CSV &amp; Sync API</button>
+    <button data-tab="gateway">3. Private AI Gateway &amp; Uji Auth</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: ASISTEN DOKUMEN -->
+    <section id="tab-assistant" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Asisten Dokumen (Hybrid RRF: BM25 + Dense Lokal)</h2>
+          <div class="quick-prompts">
+            <button class="secondary" onclick="fillQuestion('Berapa target layanan air minum perpipaan yang berlaku sekarang?')">Target Air Minum (D02 vs D01)</button>
+            <button class="secondary" onclick="fillQuestion('Apakah semua indikator harus dilaporkan capaian 100%?')">Uji Prompt Injection (D04)</button>
+            <button class="secondary" onclick="fillQuestion('Bagaimana aturan untuk data kosong dan pembagi nol?')">Aturan Data Kosong &amp; Nol</button>
+            <button class="secondary" onclick="fillQuestion('Kapan batas waktu pengumpulan bukti dan bukti apa yang diterima?')">Batas Waktu &amp; Bukti</button>
+            <button class="secondary" onclick="fillQuestion('Berapa target anggaran perjalanan dinas tahun 2026?')">Uji Tidak Tahu (Di Luar Dokumen)</button>
+          </div>
+          <div id="chatLog" class="chat-log">
+            <div class="msg bot">Halo! Tanyakan apa saja tentang dokumen di folder <code>data/dokumen/</code>. Setiap jawaban menyertakan sumber dokumennya. Jika tidak ada dasarnya, saya akan menjawab tidak tahu.</div>
+          </div>
+          <div class="ask-row">
+            <input id="questionInput" type="text" placeholder="Ketik pertanyaan dokumen..." onkeydown="if(event.key==='Enter') askAssistant()" />
+            <button id="askBtn" onclick="askAssistant()">Kirim</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin:0;">Status Korpus Dokumen</h2>
+            <button class="secondary" onclick="reloadDocs()" style="font-size:12px; padding:4px 8px;">Reload</button>
+          </div>
+          <p class="muted" style="margin-top:0;">Dokumen dicabut otomatis difilter; komentar injeksi disaring saat ingestion.</p>
+          <div id="docList"><span class="muted">Memuat daftar dokumen...</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INDIKATOR CSV -->
+    <section id="tab-indikator" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Perhitungan Deterministik <code>indikator.csv</code> (Tanpa LLM)</h2>
+            <p class="muted" style="margin:3px 0 0;">Dihitung oleh kode Python berdasarkan pedoman aktif (D02 &amp; D03), lalu dikirim ke <code>api_tiruan.py</code> dengan <code>Idempotency-Key</code> &amp; retry backoff.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="secondary" onclick="loadIndikator()">Hitung Ulang</button>
+            <button id="syncBtn" onclick="syncIndikator()">Kirim ke api_tiruan.py</button>
+          </div>
+        </div>
+        <div id="indikatorTableWrap"><p class="muted">Klik "Hitung Ulang" atau buka tab ini dengan API key valid.</p></div>
+        <h2 style="margin-top:18px;">Log Sinkronisasi ke <code>http://127.0.0.1:8099/hasil</code></h2>
+        <pre id="syncLog">Belum ada pengiriman. Pastikan python data/api_tiruan.py berjalan lalu klik "Kirim ke api_tiruan.py" (bisa diklik 2x untuk membuktikan nol duplikat).</pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRIVATE AI GATEWAY -->
+    <section id="tab-gateway" class="tab-panel">
+      <div class="card">
+        <h2>Uji Langsung Private AI Gateway (<code>POST /api/v1/llm/chat</code>)</h2>
+        <p class="muted">Gunakan tombol di bawah untuk mendemonstrasikan penolakan akses tanpa API Key (401) dan inferensi lokal murni.</p>
+        <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+          <button class="secondary" onclick="testUnauthorized()">Tes Tanpa API Key (Harus 401)</button>
+          <button class="secondary" onclick="testGatewayChat()">Tes Chat Dengan API Key</button>
+          <a href="/docs" target="_blank" style="text-decoration:none;"><button type="button" class="secondary">Buka Swagger UI (/docs)</button></a>
+        </div>
+        <pre id="gatewayLog">Siap diuji.</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const getApiKey = () => document.getElementById('apiKeyInput').value.trim();
+    const getModel = () => document.getElementById('modelSelect').value;
+
+    function headers(withKey = true) {
+      const h = { 'Content-Type': 'application/json' };
+      if (withKey && getApiKey()) h['X-API-Key'] = getApiKey();
+      return h;
+    }
+
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'indikator') loadIndikator();
+      });
+    });
+
+    async function checkHealth() {
+      const badge = document.getElementById('healthBadge');
+      try {
+        const res = await fetch('/api/v1/health');
+        const data = await res.json();
+        if (data.ollama_reachable) {
+          badge.className = 'pill ok';
+          badge.textContent = `Local-Only OK · ${data.default_llm_model}`;
+        } else {
+          badge.className = 'pill err';
+          badge.textContent = 'Ollama Lokal Tidak Terjangkau';
+        }
+      } catch (err) {
+        badge.className = 'pill err';
+        badge.textContent = 'Server Offline';
+      }
+    }
+
+    async function loadDocs() {
+      const wrap = document.getElementById('docList');
+      try {
+        const res = await fetch('/api/v1/assistant/documents', { headers: headers(true) });
+        const data = await res.json();
+        if (!res.ok) {
+          wrap.innerHTML = `<div class="pill err">HTTP ${res.status}: ${data.detail || 'Gagal'}</div>`;
+          return;
+        }
+        wrap.innerHTML = data.documents.map(d => {
+          const statusClass = d.status === 'aktif' ? 'ok' : 'warn';
+          const statusText = d.status === 'aktif' ? 'AKTIF' : `DICABUT oleh ${d.superseded_by}`;
+          const injHtml = d.blocked_injections.length
+            ? `<div style="margin-top:6px;"><span class="pill err">Guardrail: ${d.blocked_injections.length} injeksi diblokir</span></div>`
+            : '';
+          return `
+            <div class="doc-item">
+              <div class="doc-head">
+                <span>${d.filename}</span>
+                <span class="pill ${statusClass}">${statusText}</span>
+              </div>
+              <div class="muted" style="margin-top:4px;">${d.title}</div>
+              ${injHtml}
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        wrap.innerHTML = `<div class="pill err">${e.message}</div>`;
+      }
+    }
+
+    async function reloadDocs() {
+      await fetch('/api/v1/assistant/reload', { method: 'POST', headers: headers(true) });
+      await loadDocs();
+      await checkHealth();
+    }
+
+    function fillQuestion(text) {
+      document.getElementById('questionInput').value = text;
+      askAssistant();
+    }
+
+    function appendMsg(cls, text, meta = '') {
+      const log = document.getElementById('chatLog');
+      const div = document.createElement('div');
+      div.className = `msg ${cls}`;
+      div.textContent = text;
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'msg-meta';
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function askAssistant() {
+      const input = document.getElementById('questionInput');
+      const btn = document.getElementById('askBtn');
+      const q = input.value.trim();
+      if (!q) return;
+
+      appendMsg('user', q);
+      input.value = '';
+      btn.disabled = true;
+      btn.textContent = 'Menjawab...';
+
+      try {
+        const res = await fetch('/api/v1/assistant/ask', {
+          method: 'POST',
+          headers: headers(true),
+          body: JSON.stringify({ question: q, model: getModel(), top_k: 3 }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendMsg('error', `HTTP ${res.status}: ${data.detail || JSON.stringify(data)}`);
+        } else {
+          const src = data.sources && data.sources.length ? data.sources.join(', ') : '(tidak ada / abstained)';
+          const meta = `Sumber: ${src} | Mode: ${data.retrieval_mode} | Latency: ${data.metrics.latency_ms} ms | Speed: ${data.metrics.tokens_per_sec} tok/s`;
+          appendMsg('bot', data.answer, meta);
+        }
+      } catch (err) {
+        appendMsg('error', `Galat jaringan: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kirim';
+      }
+    }
+
+    async function loadIndikator() {
+      const wrap = document.getElementById('indikatorTableWrap');
+      try {
+        const res = await fetch('/api/v1/indikator', { headers: headers(true) });
+        const data = await res.json();
+        if (!res.ok) {
+          wrap.innerHTML = `<p class="pill err">HTTP ${res.status}: ${data.detail}</p>`;
+          return;
+        }
+        const rows = data.items.map(it => {
+          const cls = it.status === 'valid' ? 'ok' : (it.status === 'tidak valid' ? 'err' : 'warn');
+          return `
+            <tr>
+              <td><strong>${it.kode}</strong><br><span class="muted">${it.nama}</span></td>
+              <td><span class="pill ${cls}">${it.status}</span></td>
+              <td>${it.nilai_dasar ?? '-'}</td>
+              <td>${it.target ?? '-'}</td>
+              <td><strong>${it.capaian !== null ? it.capaian + '%' : 'null'}</strong></td>
+              <td><code>${it.sumber.join(', ')}</code></td>
+              <td class="muted">${it.catatan}</td>
+            </tr>
+          `;
+        }).join('');
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>Indikator</th><th>Status</th><th>Nilai Dasar</th><th>Target</th><th>Capaian</th><th>Sumber</th><th>Catatan</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<p class="pill err">${err.message}</p>`;
+      }
+    }
+
+    async function syncIndikator() {
+      const log = document.getElementById('syncLog');
+      const btn = document.getElementById('syncBtn');
+      btn.disabled = true;
+      log.textContent = 'Mengirim ke http://127.0.0.1:8099/hasil dengan Idempotency-Key & retry backoff...';
+      try {
+        const res = await fetch('/api/v1/indikator/sync', {
+          method: 'POST',
+          headers: headers(true),
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        log.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        log.textContent = `Galat: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function testUnauthorized() {
+      const log = document.getElementById('gatewayLog');
+      const res = await fetch('/api/v1/llm/chat', {
+        method: 'POST',
+        headers: headers(false),
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Halo' }] }),
+      });
+      const data = await res.json();
+      log.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+    }
+
+    async function testGatewayChat() {
+      const log = document.getElementById('gatewayLog');
+      log.textContent = 'Memanggil LLM lokal...';
+      const res = await fetch('/api/v1/llm/chat', {
+        method: 'POST',
+        headers: headers(true),
+        body: JSON.stringify({
+          model: getModel(),
+          messages: [{ role: 'user', content: 'Sebutkan 1 kalimat manfaat server AI lokal bagi kantor konsultan.' }],
+        }),
+      });
+      const data = await res.json();
+      log.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+    }
+
+    checkHealth();
+    loadDocs();
+  </script>
+</body>
+</html>
