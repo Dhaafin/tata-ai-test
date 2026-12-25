@@ -9,6 +9,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ALLOWED_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
 
 
+def validate_local_url(value: str) -> str:
+    """Enforce strict local-only policy for upstream/downstream URLs."""
+    parsed = urlparse(value)
+    if parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"Skema URL tidak valid: {value}")
+    if parsed.hostname not in ALLOWED_LOCAL_HOSTS:
+        raise ValueError(
+            f"Kebijakan local-only melarang host eksternal '{parsed.hostname}'. "
+            f"Hanya host lokal yang diizinkan: {sorted(ALLOWED_LOCAL_HOSTS)}"
+        )
+    return value.rstrip("/")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -17,8 +30,6 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "Tata.id Private AI Server"
-    APP_HOST: str = "127.0.0.1"
-    APP_PORT: int = 8000
 
     # Comma-separated valid API keys
     API_KEYS: str = "tata-dev-key-2026"
@@ -42,15 +53,7 @@ class Settings(BaseSettings):
     @field_validator("OLLAMA_HOST", "MOCK_API_URL")
     @classmethod
     def enforce_local_only(cls, value: str) -> str:
-        parsed = urlparse(value)
-        if parsed.scheme not in {"http", "https"}:
-            raise ValueError(f"Skema URL tidak valid: {value}")
-        if parsed.hostname not in ALLOWED_LOCAL_HOSTS:
-            raise ValueError(
-                f"Kebijakan local-only melarang host eksternal '{parsed.hostname}'. "
-                f"Hanya host lokal yang diizinkan: {sorted(ALLOWED_LOCAL_HOSTS)}"
-            )
-        return value.rstrip("/")
+        return validate_local_url(value)
 
     @property
     def api_key_list(self) -> list[str]:

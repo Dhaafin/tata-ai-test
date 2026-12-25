@@ -1,8 +1,10 @@
 """Pydantic request and response schemas for API v1."""
 
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.config import validate_local_url
 
 
 class ChatMessage(BaseModel):
@@ -30,6 +32,11 @@ class SyncIndikatorRequest(BaseModel):
     )
     max_retries: int = Field(default=6, ge=1, le=15)
 
+    @field_validator("target_url")
+    @classmethod
+    def enforce_local_target_url(cls, value: Optional[str]) -> Optional[str]:
+        return validate_local_url(value) if value is not None else None
+
 
 class HealthResponse(BaseModel):
     status: str
@@ -43,4 +50,3 @@ class HealthResponse(BaseModel):
     active_documents: int
     revoked_documents: int
     blocked_injections_total: int
-    extra: dict[str, Any] = Field(default_factory=dict)
