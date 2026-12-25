@@ -1,0 +1,1 @@
+"""Service integrations (local-only)."""
