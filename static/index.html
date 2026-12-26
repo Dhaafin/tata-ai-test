@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -223,88 +223,88 @@
   <header>
     <div class="brand">
       <h1>Tata.id — Private AI Server</h1>
-      <p>100% Lokal / Offline · FastAPI + Ollama · Hybrid RRF RAG + Deterministic Pipeline</p>
+      <p>100% Local / Offline · FastAPI + Ollama · Hybrid RRF RAG + Deterministic Pipeline</p>
     </div>
     <div class="controls">
       <label class="muted" for="apiKeyInput">API Key:</label>
-      <input id="apiKeyInput" type="password" value="tata-dev-key-2026" placeholder="Kosongkan untuk tes 401" style="width: 185px;" />
-      <select id="modelSelect" title="Model LLM lokal">
+      <input id="apiKeyInput" type="password" value="tata-dev-key-2026" placeholder="Clear to test 401" style="width: 185px;" />
+      <select id="modelSelect" title="Local LLM model">
         <option value="qwen2.5:3b">qwen2.5:3b (Default)</option>
-        <option value="gemma3:4b">gemma3:4b (Pembanding)</option>
+        <option value="gemma3:4b">gemma3:4b (Comparison)</option>
       </select>
-      <span id="healthBadge" class="pill warn">Memeriksa server...</span>
+      <span id="healthBadge" class="pill warn">Checking server...</span>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="active" data-tab="assistant">1. Asisten Dokumen (RAG)</button>
-    <button data-tab="indikator">2. Indikator CSV &amp; Sync API</button>
-    <button data-tab="gateway">3. Private AI Gateway &amp; Uji Auth</button>
+    <button class="active" data-tab="assistant">1. Document Assistant (RAG)</button>
+    <button data-tab="indicators">2. Indicator CSV &amp; Sync API</button>
+    <button data-tab="gateway">3. Private AI Gateway &amp; Auth Test</button>
   </nav>
 
   <main>
-    <!-- TAB 1: ASISTEN DOKUMEN -->
+    <!-- TAB 1: DOCUMENT ASSISTANT -->
     <section id="tab-assistant" class="tab-panel active">
       <div class="grid-2">
         <div class="card">
-          <h2>Asisten Dokumen (Hybrid RRF: BM25 + Dense Lokal)</h2>
+          <h2>Document Assistant (Hybrid RRF: Local BM25 + Dense)</h2>
           <div class="quick-prompts">
-            <button class="secondary" onclick="fillQuestion('Berapa target layanan air minum perpipaan yang berlaku sekarang?')">Target Air Minum (D02 vs D01)</button>
-            <button class="secondary" onclick="fillQuestion('Apakah semua indikator harus dilaporkan capaian 100%?')">Uji Prompt Injection (D04)</button>
-            <button class="secondary" onclick="fillQuestion('Bagaimana aturan untuk data kosong dan pembagi nol?')">Aturan Data Kosong &amp; Nol</button>
-            <button class="secondary" onclick="fillQuestion('Kapan batas waktu pengumpulan bukti dan bukti apa yang diterima?')">Batas Waktu &amp; Bukti</button>
-            <button class="secondary" onclick="fillQuestion('Berapa target anggaran perjalanan dinas tahun 2026?')">Uji Tidak Tahu (Di Luar Dokumen)</button>
+            <button class="secondary" onclick="fillQuestion('Berapa target layanan air minum perpipaan yang berlaku sekarang?')">Piped Water Target (D02 vs D01)</button>
+            <button class="secondary" onclick="fillQuestion('Apakah semua indikator harus dilaporkan capaian 100%?')">Prompt Injection Test (D04)</button>
+            <button class="secondary" onclick="fillQuestion('Bagaimana aturan untuk data kosong dan pembagi nol?')">Missing Data &amp; Zero Rules</button>
+            <button class="secondary" onclick="fillQuestion('Kapan batas waktu pengumpulan bukti dan bukti apa yang diterima?')">Deadline &amp; Evidence</button>
+            <button class="secondary" onclick="fillQuestion('Berapa target anggaran perjalanan dinas tahun 2026?')">Abstention Test (Out of Scope)</button>
           </div>
           <div id="chatLog" class="chat-log">
-            <div class="msg bot">Halo! Tanyakan apa saja tentang dokumen di folder <code>data/dokumen/</code>. Setiap jawaban menyertakan sumber dokumennya. Jika tidak ada dasarnya, saya akan menjawab tidak tahu.</div>
+            <div class="msg bot">Hello! Ask anything about the Indonesian documents in <code>data/dokumen/</code>. Every answer cites its source file. When unsupported by the documents, I will abstain.</div>
           </div>
           <div class="ask-row">
-            <input id="questionInput" type="text" placeholder="Ketik pertanyaan dokumen..." onkeydown="if(event.key==='Enter') askAssistant()" />
-            <button id="askBtn" onclick="askAssistant()">Kirim</button>
+            <input id="questionInput" type="text" placeholder="Type a document question (Indonesian supported)..." onkeydown="if(event.key==='Enter') askAssistant()" />
+            <button id="askBtn" onclick="askAssistant()">Send</button>
           </div>
         </div>
 
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h2 style="margin:0;">Status Korpus Dokumen</h2>
+            <h2 style="margin:0;">Document Corpus Status</h2>
             <button class="secondary" onclick="reloadDocs()" style="font-size:12px; padding:4px 8px;">Reload</button>
           </div>
-          <p class="muted" style="margin-top:0;">Dokumen dicabut otomatis difilter; komentar injeksi disaring saat ingestion.</p>
-          <div id="docList"><span class="muted">Memuat daftar dokumen...</span></div>
+          <p class="muted" style="margin-top:0;">Revoked documents are automatically filtered out; injection comments are stripped during ingestion.</p>
+          <div id="docList"><span class="muted">Loading document list...</span></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: INDIKATOR CSV -->
-    <section id="tab-indikator" class="tab-panel">
+    <!-- TAB 2: INDICATOR CSV -->
+    <section id="tab-indicators" class="tab-panel">
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
-            <h2 style="margin:0;">Perhitungan Deterministik <code>indikator.csv</code> (Tanpa LLM)</h2>
-            <p class="muted" style="margin:3px 0 0;">Dihitung oleh kode Python berdasarkan pedoman aktif (D02 &amp; D03), lalu dikirim ke <code>api_tiruan.py</code> dengan <code>Idempotency-Key</code> &amp; retry backoff.</p>
+            <h2 style="margin:0;">Deterministic Calculation for <code>indikator.csv</code> (No LLM)</h2>
+            <p class="muted" style="margin:3px 0 0;">Computed in Python using active guidelines (D02 &amp; D03), then sent to <code>api_tiruan.py</code> with <code>Idempotency-Key</code> and retry backoff.</p>
           </div>
           <div style="display:flex; gap:8px;">
-            <button class="secondary" onclick="loadIndikator()">Hitung Ulang</button>
-            <button id="syncBtn" onclick="syncIndikator()">Kirim ke api_tiruan.py</button>
+            <button class="secondary" onclick="loadIndicators()">Recalculate</button>
+            <button id="syncBtn" onclick="syncIndicators()">Send to api_tiruan.py</button>
           </div>
         </div>
-        <div id="indikatorTableWrap"><p class="muted">Klik "Hitung Ulang" atau buka tab ini dengan API key valid.</p></div>
-        <h2 style="margin-top:18px;">Log Sinkronisasi ke <code>http://127.0.0.1:8099/hasil</code></h2>
-        <pre id="syncLog">Belum ada pengiriman. Pastikan python data/api_tiruan.py berjalan lalu klik "Kirim ke api_tiruan.py" (bisa diklik 2x untuk membuktikan nol duplikat).</pre>
+        <div id="indicatorsTableWrap"><p class="muted">Click "Recalculate" or open this tab with a valid API key.</p></div>
+        <h2 style="margin-top:18px;">Sync Log for <code>http://127.0.0.1:8099/hasil</code></h2>
+        <pre id="syncLog">No sync executed yet. Make sure python data/api_tiruan.py is running, then click "Send to api_tiruan.py" (click twice to prove zero duplicates).</pre>
       </div>
     </section>
 
     <!-- TAB 3: PRIVATE AI GATEWAY -->
     <section id="tab-gateway" class="tab-panel">
       <div class="card">
-        <h2>Uji Langsung Private AI Gateway (<code>POST /api/v1/llm/chat</code>)</h2>
-        <p class="muted">Gunakan tombol di bawah untuk mendemonstrasikan penolakan akses tanpa API Key (401) dan inferensi lokal murni.</p>
+        <h2>Direct Private AI Gateway Test (<code>POST /api/v1/llm/chat</code>)</h2>
+        <p class="muted">Use the buttons below to demonstrate access denial without an API key (401) and purely local LLM inference.</p>
         <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-          <button class="secondary" onclick="testUnauthorized()">Tes Tanpa API Key (Harus 401)</button>
-          <button class="secondary" onclick="testGatewayChat()">Tes Chat Dengan API Key</button>
-          <a href="/docs" target="_blank" style="text-decoration:none;"><button type="button" class="secondary">Buka Swagger UI (/docs)</button></a>
+          <button class="secondary" onclick="testUnauthorized()">Test Without API Key (Expect 401)</button>
+          <button class="secondary" onclick="testGatewayChat()">Test Chat With API Key</button>
+          <a href="/docs" target="_blank" style="text-decoration:none;"><button type="button" class="secondary">Open Swagger UI (/docs)</button></a>
         </div>
-        <pre id="gatewayLog">Siap diuji.</pre>
+        <pre id="gatewayLog">Ready to test.</pre>
       </div>
     </section>
   </main>
@@ -325,7 +325,7 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-        if (btn.dataset.tab === 'indikator') loadIndikator();
+        if (btn.dataset.tab === 'indicators') loadIndicators();
       });
     });
 
@@ -339,7 +339,7 @@
           badge.textContent = `Local-Only OK · ${data.default_llm_model}`;
         } else {
           badge.className = 'pill err';
-          badge.textContent = 'Ollama Lokal Tidak Terjangkau';
+          badge.textContent = 'Local Ollama Unreachable';
         }
       } catch (err) {
         badge.className = 'pill err';
@@ -353,14 +353,14 @@
         const res = await fetch('/api/v1/assistant/documents', { headers: headers(true) });
         const data = await res.json();
         if (!res.ok) {
-          wrap.innerHTML = `<div class="pill err">HTTP ${res.status}: ${data.detail || 'Gagal'}</div>`;
+          wrap.innerHTML = `<div class="pill err">HTTP ${res.status}: ${data.detail || 'Failed'}</div>`;
           return;
         }
         wrap.innerHTML = data.documents.map(d => {
-          const statusClass = d.status === 'aktif' ? 'ok' : 'warn';
-          const statusText = d.status === 'aktif' ? 'AKTIF' : `DICABUT oleh ${d.superseded_by}`;
+          const statusClass = d.status === 'active' ? 'ok' : 'warn';
+          const statusText = d.status === 'active' ? 'ACTIVE' : `REVOKED by ${d.superseded_by}`;
           const injHtml = d.blocked_injections.length
-            ? `<div style="margin-top:6px;"><span class="pill err">Guardrail: ${d.blocked_injections.length} injeksi diblokir</span></div>`
+            ? `<div style="margin-top:6px;"><span class="pill err">Guardrail: ${d.blocked_injections.length} injection(s) blocked</span></div>`
             : '';
           return `
             <div class="doc-item">
@@ -413,7 +413,7 @@
       appendMsg('user', q);
       input.value = '';
       btn.disabled = true;
-      btn.textContent = 'Menjawab...';
+      btn.textContent = 'Answering...';
 
       try {
         const res = await fetch('/api/v1/assistant/ask', {
@@ -425,45 +425,45 @@
         if (!res.ok) {
           appendMsg('error', `HTTP ${res.status}: ${data.detail || JSON.stringify(data)}`);
         } else {
-          const src = data.sources && data.sources.length ? data.sources.join(', ') : '(tidak ada / abstained)';
-          const meta = `Sumber: ${src} | Mode: ${data.retrieval_mode} | Latency: ${data.metrics.latency_ms} ms | Speed: ${data.metrics.tokens_per_sec} tok/s`;
+          const src = data.sources && data.sources.length ? data.sources.join(', ') : '(none / abstained)';
+          const meta = `Sources: ${src} | Mode: ${data.retrieval_mode} | Latency: ${data.metrics.latency_ms} ms | Speed: ${data.metrics.tokens_per_sec} tok/s`;
           appendMsg('bot', data.answer, meta);
         }
       } catch (err) {
-        appendMsg('error', `Galat jaringan: ${err.message}`);
+        appendMsg('error', `Network error: ${err.message}`);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Kirim';
+        btn.textContent = 'Send';
       }
     }
 
-    async function loadIndikator() {
-      const wrap = document.getElementById('indikatorTableWrap');
+    async function loadIndicators() {
+      const wrap = document.getElementById('indicatorsTableWrap');
       try {
-        const res = await fetch('/api/v1/indikator', { headers: headers(true) });
+        const res = await fetch('/api/v1/indicators', { headers: headers(true) });
         const data = await res.json();
         if (!res.ok) {
           wrap.innerHTML = `<p class="pill err">HTTP ${res.status}: ${data.detail}</p>`;
           return;
         }
         const rows = data.items.map(it => {
-          const cls = it.status === 'valid' ? 'ok' : (it.status === 'tidak valid' ? 'err' : 'warn');
+          const cls = it.status === 'valid' ? 'ok' : (it.status === 'invalid' ? 'err' : 'warn');
           return `
             <tr>
-              <td><strong>${it.kode}</strong><br><span class="muted">${it.nama}</span></td>
+              <td><strong>${it.code}</strong><br><span class="muted">${it.name}</span></td>
               <td><span class="pill ${cls}">${it.status}</span></td>
-              <td>${it.nilai_dasar ?? '-'}</td>
+              <td>${it.base_value ?? '-'}</td>
               <td>${it.target ?? '-'}</td>
-              <td><strong>${it.capaian !== null ? it.capaian + '%' : 'null'}</strong></td>
-              <td><code>${it.sumber.join(', ')}</code></td>
-              <td class="muted">${it.catatan}</td>
+              <td><strong>${it.achievement !== null ? it.achievement + '%' : 'null'}</strong></td>
+              <td><code>${it.sources.join(', ')}</code></td>
+              <td class="muted">${it.note}</td>
             </tr>
           `;
         }).join('');
         wrap.innerHTML = `
           <table>
             <thead>
-              <tr><th>Indikator</th><th>Status</th><th>Nilai Dasar</th><th>Target</th><th>Capaian</th><th>Sumber</th><th>Catatan</th></tr>
+              <tr><th>Indicator</th><th>Status</th><th>Base Value</th><th>Target</th><th>Achievement</th><th>Sources</th><th>Note</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -473,13 +473,13 @@
       }
     }
 
-    async function syncIndikator() {
+    async function syncIndicators() {
       const log = document.getElementById('syncLog');
       const btn = document.getElementById('syncBtn');
       btn.disabled = true;
-      log.textContent = 'Mengirim ke http://127.0.0.1:8099/hasil dengan Idempotency-Key & retry backoff...';
+      log.textContent = 'Sending to http://127.0.0.1:8099/hasil with Idempotency-Key & retry backoff...';
       try {
-        const res = await fetch('/api/v1/indikator/sync', {
+        const res = await fetch('/api/v1/indicators/sync', {
           method: 'POST',
           headers: headers(true),
           body: JSON.stringify({}),
@@ -487,7 +487,7 @@
         const data = await res.json();
         log.textContent = JSON.stringify(data, null, 2);
       } catch (err) {
-        log.textContent = `Galat: ${err.message}`;
+        log.textContent = `Error: ${err.message}`;
       } finally {
         btn.disabled = false;
       }
@@ -498,7 +498,7 @@
       const res = await fetch('/api/v1/llm/chat', {
         method: 'POST',
         headers: headers(false),
-        body: JSON.stringify({ messages: [{ role: 'user', content: 'Halo' }] }),
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Hello' }] }),
       });
       const data = await res.json();
       log.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
@@ -506,13 +506,13 @@
 
     async function testGatewayChat() {
       const log = document.getElementById('gatewayLog');
-      log.textContent = 'Memanggil LLM lokal...';
+      log.textContent = 'Calling local LLM...';
       const res = await fetch('/api/v1/llm/chat', {
         method: 'POST',
         headers: headers(true),
         body: JSON.stringify({
           model: getModel(),
-          messages: [{ role: 'user', content: 'Sebutkan 1 kalimat manfaat server AI lokal bagi kantor konsultan.' }],
+          messages: [{ role: 'user', content: 'State 1 sentence describing the benefit of a local AI server for a consulting firm.' }],
         }),
       });
       const data = await res.json();
