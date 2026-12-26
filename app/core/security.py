@@ -29,7 +29,7 @@ def verify_api_key(
     if not candidate:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Akses ditolak: API Key tidak ditemukan. Sertakan header X-API-Key atau Authorization: Bearer <key>.",
+            detail="Access denied: API key not found. Include X-API-Key or Authorization: Bearer <key> header.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -37,7 +37,7 @@ def verify_api_key(
     if not any(secrets.compare_digest(candidate, valid) for valid in valid_keys):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Akses ditolak: API Key tidak valid.",
+            detail="Access denied: Invalid API key.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

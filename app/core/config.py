@@ -13,11 +13,11 @@ def validate_local_url(value: str) -> str:
     """Enforce strict local-only policy for upstream/downstream URLs."""
     parsed = urlparse(value)
     if parsed.scheme not in {"http", "https"}:
-        raise ValueError(f"Skema URL tidak valid: {value}")
+        raise ValueError(f"Invalid URL scheme: {value}")
     if parsed.hostname not in ALLOWED_LOCAL_HOSTS:
         raise ValueError(
-            f"Kebijakan local-only melarang host eksternal '{parsed.hostname}'. "
-            f"Hanya host lokal yang diizinkan: {sorted(ALLOWED_LOCAL_HOSTS)}"
+            f"Local-only policy forbids external host '{parsed.hostname}'. "
+            f"Allowed local hosts: {sorted(ALLOWED_LOCAL_HOSTS)}"
         )
     return value.rstrip("/")
 
@@ -44,7 +44,7 @@ class Settings(BaseSettings):
 
     # Data paths
     DOCS_DIR: str = "data/dokumen"
-    INDIKATOR_CSV_PATH: str = "data/indikator.csv"
+    INDICATOR_CSV_PATH: str = "data/indikator.csv"
     EMBED_CACHE_PATH: str = ".cache/embeddings.json"
 
     # Mock downstream API (api_tiruan.py)
@@ -64,8 +64,8 @@ class Settings(BaseSettings):
         return Path(self.DOCS_DIR)
 
     @property
-    def indikator_csv_path(self) -> Path:
-        return Path(self.INDIKATOR_CSV_PATH)
+    def indicator_csv_path(self) -> Path:
+        return Path(self.INDICATOR_CSV_PATH)
 
     @property
     def embed_cache_path(self) -> Path:

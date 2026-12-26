@@ -43,17 +43,17 @@ class OllamaClient:
         except httpx.ConnectError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Ollama lokal tidak dapat dihubungi di {self.base_url}. Pastikan layanan Ollama berjalan.",
+                detail=f"Local Ollama is unreachable at {self.base_url}. Ensure the Ollama service is running.",
             ) from exc
         except httpx.HTTPStatusError as exc:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Ollama mengembalikan galat HTTP {exc.response.status_code}: {exc.response.text}",
+                detail=f"Ollama returned HTTP error {exc.response.status_code}: {exc.response.text}",
             ) from exc
         except httpx.RequestError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Gagal menghubungi Ollama lokal: {exc}",
+                detail=f"Failed to contact local Ollama: {exc}",
             ) from exc
 
         wall_ms = (time.perf_counter() - start) * 1000.0
@@ -86,15 +86,15 @@ class OllamaClient:
                 resp.raise_for_status()
                 data = resp.json()
         except httpx.RequestError as exc:
-            raise RuntimeError(f"Gagal membuat embedding di Ollama lokal ({self.base_url}): {exc}") from exc
+            raise RuntimeError(f"Failed to generate embeddings via local Ollama ({self.base_url}): {exc}") from exc
         except httpx.HTTPStatusError as exc:
             raise RuntimeError(
-                f"Ollama /api/embed galat HTTP {exc.response.status_code}: {exc.response.text}"
+                f"Ollama /api/embed HTTP error {exc.response.status_code}: {exc.response.text}"
             ) from exc
 
         embeddings = data.get("embeddings")
         if not embeddings or len(embeddings) != len(texts):
-            raise RuntimeError("Respons embedding Ollama tidak lengkap.")
+            raise RuntimeError("Incomplete embedding response from Ollama.")
         return embeddings
 
     async def list_models(self) -> list[dict[str, Any]]:
