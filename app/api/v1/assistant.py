@@ -1,4 +1,4 @@
-"""Bagian 2a: Grounded Document Assistant endpoints (Hybrid RRF RAG + Guardrails)."""
+"""Part 2a: Grounded Document Assistant endpoints (Hybrid RRF RAG + Guardrails)."""
 
 from fastapi import APIRouter
 
@@ -9,7 +9,7 @@ from app.rag.retriever import retriever
 
 router = APIRouter(
     prefix="/assistant",
-    tags=["2. Asisten Dokumen (RAG)"],
+    tags=["2. Document Assistant (RAG)"],
     dependencies=[RequireAPIKey],
 )
 
@@ -26,7 +26,7 @@ async def ask_document_assistant(body: AskRequest) -> dict:
 
 @router.get("/documents")
 async def list_documents() -> dict:
-    """Inspect loaded documents, their lifecycle status (aktif/dicabut), and blocked prompt injections."""
+    """Inspect loaded documents, their lifecycle status (active/revoked), and blocked prompt injections."""
     await retriever.build_index(force=False)
     return {
         "retrieval_mode": "hybrid_rrf" if retriever.dense_ready else "bm25_only_fallback",

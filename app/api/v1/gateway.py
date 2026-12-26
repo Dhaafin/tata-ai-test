@@ -1,4 +1,4 @@
-"""Bagian 1: Private AI Gateway endpoints (local-only LLM proxy with API Key auth)."""
+"""Part 1: Private AI Gateway endpoints (local-only LLM proxy with API Key auth)."""
 
 from fastapi import APIRouter
 
@@ -34,8 +34,8 @@ async def health_check() -> HealthResponse:
         ollama_reachable=ollama_ok,
         available_models=model_names,
         documents_loaded=len(docs),
-        active_documents=sum(1 for d in docs if d.status == "aktif"),
-        revoked_documents=sum(1 for d in docs if d.status == "dicabut"),
+        active_documents=sum(1 for d in docs if d.status == "active"),
+        revoked_documents=sum(1 for d in docs if d.status == "revoked"),
         blocked_injections_total=sum(len(d.blocked_injections) for d in docs),
     )
 

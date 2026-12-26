@@ -14,7 +14,7 @@ class ChatMessage(BaseModel):
 
 class LLMChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(..., min_length=1, max_length=30)
-    model: Optional[str] = Field(default=None, description="Opsional, default ke LLM_MODEL di .env")
+    model: Optional[str] = Field(default=None, description="Optional, defaults to LLM_MODEL in .env")
     temperature: Optional[float] = Field(default=None, ge=0.0, le=1.5)
     num_ctx: Optional[int] = Field(default=None, ge=512, le=8192)
 
@@ -22,13 +22,13 @@ class LLMChatRequest(BaseModel):
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=2000)
     top_k: int = Field(default=3, ge=1, le=8)
-    model: Optional[str] = Field(default=None, description="Opsional, default ke LLM_MODEL di .env")
+    model: Optional[str] = Field(default=None, description="Optional, defaults to LLM_MODEL in .env")
 
 
-class SyncIndikatorRequest(BaseModel):
+class SyncIndicatorsRequest(BaseModel):
     target_url: Optional[str] = Field(
         default=None,
-        description="Opsional, default ke MOCK_API_URL (http://127.0.0.1:8099/hasil)",
+        description="Optional, defaults to MOCK_API_URL (http://127.0.0.1:8099/hasil)",
     )
     max_retries: int = Field(default=6, ge=1, le=15)
 

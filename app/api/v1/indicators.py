@@ -1,15 +1,15 @@
-"""Bagian 2b: Deterministic indicator calculation and resilient idempotent sync endpoints."""
+"""Part 2b: Deterministic indicator calculation and resilient idempotent sync endpoints."""
 
 from fastapi import APIRouter
 
-from app.api.v1.schemas import SyncIndikatorRequest
+from app.api.v1.schemas import SyncIndicatorsRequest
 from app.core.security import RequireAPIKey
-from app.indikator.calculator import calculate_indicators
-from app.indikator.publisher import publish_all
+from app.indicators.calculator import calculate_indicators
+from app.indicators.publisher import publish_all
 
 router = APIRouter(
-    prefix="/indikator",
-    tags=["3. Pipeline Indikator CSV"],
+    prefix="/indicators",
+    tags=["3. Deterministic Indicator Pipeline"],
     dependencies=[RequireAPIKey],
 )
 
@@ -25,9 +25,9 @@ async def get_indicators() -> dict:
 
 
 @router.post("/sync")
-async def sync_indicators(body: SyncIndikatorRequest | None = None) -> dict:
+async def sync_indicators(body: SyncIndicatorsRequest | None = None) -> dict:
     """Calculate indikator.csv and POST results to api_tiruan.py with Idempotency-Key + retry backoff."""
-    req = body or SyncIndikatorRequest()
+    req = body or SyncIndicatorsRequest()
     items = calculate_indicators()
     return await publish_all(
         items=items,
