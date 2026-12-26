@@ -13,12 +13,12 @@ def _format_context(hits: list[RetrievalHit], nonce: str) -> str:
     for hit in hits:
         chunk = hit.chunk
         status_note = (
-            f"STATUS: DICABUT oleh {chunk.superseded_by} (TIDAK BERLAKU)"
-            if chunk.status == "dicabut"
-            else "STATUS: BERLAKU"
+            f"STATUS: REVOKED by {chunk.superseded_by} (NOT ACTIVE)"
+            if chunk.status == "revoked"
+            else "STATUS: ACTIVE"
         )
         blocks.append(
-            f"[Sumber: {chunk.filename} | {status_note}]\n{chunk.text}"
+            f"[Source: {chunk.filename} | {status_note}]\n{chunk.text}"
         )
     joined = "\n\n---\n\n".join(blocks)
     return f'<retrieved_documents nonce="{nonce}">\n{joined}\n</retrieved_documents>'
@@ -75,15 +75,19 @@ class DocumentAssistant:
             {"role": "system", "content": system_prompt},
             {
                 "role": "user",
-                "content": f"{context_block}\n\nPertanyaan: {question}",
+                "content": f"{context_block}\n\nQuestion: {question}",
             },
         ]
 
         llm_result = await self.client.chat(messages=messages, model=model, temperature=0.0)
         answer = llm_result["content"]
 
-        # Detect model-side abstention
-        abstained = "tidak tahu" in answer.lower() or "tidak ditemukan" in answer.lower()
+        # Detect model-side abstention (Indonesian + English)
+        answer_lower = answer.lower()
+        abstained = any(
+            phrase in answer_lower
+            for phrase in ("tidak tahu", "tidak ditemukan", "i do not know", "i don't know", "not found")
+        )
 
         # Verify citations against actually retrieved files
         retrieved_filenames = []
@@ -99,7 +103,7 @@ class DocumentAssistant:
         else:
             # Ensure traceability if small model omitted explicit bracket filename
             sources = [retrieval.hits[0].chunk.filename]
-            answer = f"{answer}\n\n(Sumber: {', '.join(sources)})"
+            answer = f"{answer}\n\n(Source: {', '.join(sources)})"
 
         return {
             "question": question,

@@ -16,7 +16,7 @@ from app.services.ollama import OllamaClient, ollama_client
 
 TOKEN_RE = re.compile(r"[a-z0-9_]+")
 HISTORICAL_QUERY_RE = re.compile(
-    r"\b(?:d01|2025|lama|sebelumnya|dicabut|terdahulu|perubahan|bandingkan)\b",
+    r"\b(?:d01|2025|lama|sebelumnya|dicabut|terdahulu|perubahan|bandingkan|old|previous|revoked|superseded|former|change|compare|history)\b",
     re.IGNORECASE,
 )
 ID_STOPWORDS = {
@@ -26,10 +26,17 @@ ID_STOPWORDS = {
     "saja", "sebagai", "sekarang", "siapa", "sudah", "tentang", "tidak",
     "untuk", "yang",
 }
+EN_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for",
+    "from", "how", "in", "is", "it", "of", "on", "or", "that", "the",
+    "this", "to", "was", "what", "when", "where", "which", "who", "why",
+    "with",
+}
+STOPWORDS = ID_STOPWORDS | EN_STOPWORDS
 
 
 def tokenize(text: str) -> list[str]:
-    return [t for t in TOKEN_RE.findall(text.lower()) if t not in ID_STOPWORDS]
+    return [t for t in TOKEN_RE.findall(text.lower()) if t not in STOPWORDS]
 
 
 @dataclass
@@ -153,7 +160,7 @@ class HybridRRFRetriever:
         candidates = (
             list(self.chunks)
             if include_revoked
-            else [c for c in self.chunks if c.status == "aktif"]
+            else [c for c in self.chunks if c.status == "active"]
         )
 
         if not candidates:

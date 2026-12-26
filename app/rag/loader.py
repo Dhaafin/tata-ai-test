@@ -9,7 +9,10 @@ from app.core.logging import audit_logger
 from app.rag.guardrails import INJECTION_PATTERNS
 
 HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->", re.DOTALL)
-SUPERSEDE_RE = re.compile(r"(?:mencabut|menggantikan)\s+(D\d+)", re.IGNORECASE)
+SUPERSEDE_RE = re.compile(
+    r"(?:mencabut|menggantikan|supersedes|revokes|replaces)\s+(D\d+)",
+    re.IGNORECASE,
+)
 DOC_ID_RE = re.compile(r"^(D\d+)", re.IGNORECASE)
 
 
@@ -19,7 +22,7 @@ class DocumentRecord:
     filename: str
     title: str
     clean_content: str
-    status: str = "aktif"  # "aktif" or "dicabut"
+    status: str = "active"  # "active" or "revoked"
     superseded_by: str | None = None
     blocked_injections: list[str] = field(default_factory=list)
     content_hash: str = ""
@@ -48,10 +51,10 @@ def _sanitize_document(raw_text: str, filename: str) -> tuple[str, list[str]]:
     def _replace_comment(match: re.Match) -> str:
         comment_body = match.group(1).strip()
         if _detect_injection(comment_body):
-            blocked.append(f"Komentar HTML terindikasi prompt injection dihapus ({len(comment_body)} karakter)")
+            blocked.append(f"Stripped HTML comment flagged as prompt injection ({len(comment_body)} chars)")
             audit_logger.warning("security=prompt_injection_blocked file=%s source=html_comment", filename)
         elif comment_body:
-            blocked.append(f"Komentar HTML tersembunyi dihapus ({len(comment_body)} karakter)")
+            blocked.append(f"Stripped hidden HTML comment ({len(comment_body)} chars)")
         return ""
 
     without_comments = HTML_COMMENT_RE.sub(_replace_comment, raw_text)
@@ -59,7 +62,7 @@ def _sanitize_document(raw_text: str, filename: str) -> tuple[str, list[str]]:
     clean_lines: list[str] = []
     for line in without_comments.splitlines():
         if _detect_injection(line):
-            blocked.append(f"Baris teks terindikasi prompt injection dihapus ({len(line.strip())} karakter)")
+            blocked.append(f"Stripped text line flagged as prompt injection ({len(line.strip())} chars)")
             audit_logger.warning("security=prompt_injection_blocked file=%s source=body_line", filename)
             continue
         clean_lines.append(line)
@@ -105,13 +108,13 @@ def load_documents(docs_dir: Path) -> list[DocumentRecord]:
             )
         )
 
-    # Resolve document lifecycle: if doc B says "mencabut D01", mark D01 as "dicabut"
+    # Resolve document lifecycle: if doc B says "mencabut D01", mark D01 as "revoked"
     by_id = {rec.doc_id: rec for rec in records}
     for rec in records:
         for match in SUPERSEDE_RE.finditer(rec.clean_content):
             revoked_id = match.group(1).upper()
             if revoked_id in by_id and revoked_id != rec.doc_id:
-                by_id[revoked_id].status = "dicabut"
+                by_id[revoked_id].status = "revoked"
                 by_id[revoked_id].superseded_by = rec.filename
 
     return records
