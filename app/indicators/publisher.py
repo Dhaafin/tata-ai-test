@@ -12,11 +12,21 @@ from app.core.config import settings
 from app.core.logging import audit_logger
 
 
+def to_mock_api_payload(item: dict[str, Any]) -> dict[str, Any]:
+    """Map internal English indicator fields to the untouched data/api_tiruan.py wire schema."""
+    return {
+        "kode": item["code"],
+        "status": item["status"],
+        "capaian": item["achievement"],
+        "sumber": item["sources"],
+    }
+
+
 def make_idempotency_key(payload: dict[str, Any]) -> str:
     """Deterministic key per indicator payload so retries & re-runs never create duplicates."""
     canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
-    return f"indikator-{payload['kode']}-{digest}"
+    return f"indicator-{payload['kode']}-{digest}"
 
 
 async def publish_one(
@@ -26,12 +36,7 @@ async def publish_one(
     max_retries: int = 6,
     base_delay: float = 0.25,
 ) -> dict[str, Any]:
-    payload = {
-        "kode": item["kode"],
-        "status": item["status"],
-        "capaian": item["capaian"],
-        "sumber": item["sumber"],
-    }
+    payload = to_mock_api_payload(item)
     idempotency_key = make_idempotency_key(payload)
     headers = {"Idempotency-Key": idempotency_key}
 
@@ -49,15 +54,15 @@ async def publish_one(
             if resp.status_code in (200, 201):
                 outcome = "created" if resp.status_code == 201 else "deduplicated"
                 audit_logger.info(
-                    "indikator_sync kode=%s key=%s status=%d outcome=%s attempts=%d",
-                    payload["kode"],
+                    "indicator_sync code=%s key=%s status=%d outcome=%s attempts=%d",
+                    item["code"],
                     idempotency_key,
                     resp.status_code,
                     outcome,
                     attempts,
                 )
                 return {
-                    "kode": payload["kode"],
+                    "code": item["code"],
                     "idempotency_key": idempotency_key,
                     "http_status": resp.status_code,
                     "outcome": outcome,
@@ -68,8 +73,8 @@ async def publish_one(
             if resp.status_code == 503:
                 last_error = resp.text
                 audit_logger.warning(
-                    "indikator_sync_retry kode=%s attempt=%d status=503 sleep=%.2fs",
-                    payload["kode"],
+                    "indicator_sync_retry code=%s attempt=%d status=503 sleep=%.2fs",
+                    item["code"],
                     attempt,
                     delay,
                 )
@@ -78,7 +83,7 @@ async def publish_one(
 
             # Non-retryable 4xx error
             return {
-                "kode": payload["kode"],
+                "code": item["code"],
                 "idempotency_key": idempotency_key,
                 "http_status": resp.status_code,
                 "outcome": "failed",
@@ -91,7 +96,7 @@ async def publish_one(
             await asyncio.sleep(delay)
 
     return {
-        "kode": payload["kode"],
+        "code": item["code"],
         "idempotency_key": idempotency_key,
         "http_status": last_status,
         "outcome": "failed_after_retries",
