@@ -97,6 +97,7 @@ class ChatResponse(BaseModel):
     "/chat",
     response_model=ChatResponse,
     responses={
+        401: {"description": "Missing or invalid API key."},
         404: {"description": "Requested model is not installed locally."},
         429: {"description": "Server is busy processing concurrent requests."},
         502: {"description": "Ollama returned an error or malformed response."},

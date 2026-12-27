@@ -39,6 +39,8 @@ def _parse_positive_float(name: str, default: float) -> float:
     return value
 
 
+API_KEY = os.getenv("API_KEY", "").strip()
+MIN_API_KEY_LENGTH = 16
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/")
 DEFAULT_MODEL = os.getenv("MODEL_NAME", "gemma3:4b").strip()
 DEFAULT_KEEP_ALIVE = os.getenv("KEEP_ALIVE", "30m").strip()
@@ -69,6 +71,16 @@ def validate_local_host(host: str = HOST) -> None:
     if not _is_loopback_host(host):
         raise RuntimeError(
             f"HOST must be a local loopback host ({_ALLOWED_HOSTS_DISPLAY}), got '{host}'."
+        )
+
+
+def validate_api_key(api_key: str = API_KEY) -> None:
+    """Ensure API_KEY is configured and meets minimum length."""
+    if not api_key:
+        raise RuntimeError("API_KEY must be set in .env before starting the server.")
+    if len(api_key) < MIN_API_KEY_LENGTH:
+        raise RuntimeError(
+            f"API_KEY must be at least {MIN_API_KEY_LENGTH} characters long."
         )
 
 

@@ -5,14 +5,17 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from app.api.routes import chat, health
+from app.core.auth import hash_api_key, verify_api_key
 from app.core.config import (
+    API_KEY,
     DEFAULT_MODEL,
     HOST,
     MAX_CONCURRENT,
     OLLAMA_BASE_URL,
+    validate_api_key,
     validate_local_host,
     validate_local_url,
 )
@@ -34,9 +37,11 @@ async def lifespan(app: FastAPI):
     _configure_logging()
     validate_local_host(HOST)
     validate_local_url(OLLAMA_BASE_URL)
+    validate_api_key(API_KEY)
 
     client = create_ollama_client()
     app.state.ollama_client = client
+    app.state.api_key_hash = hash_api_key(API_KEY)
     app.state.active_inferences = 0
     app.state.max_concurrent = MAX_CONCURRENT
 
@@ -61,4 +66,4 @@ app = FastAPI(
 )
 
 app.include_router(health.router)
-app.include_router(chat.router)
+app.include_router(chat.router, dependencies=[Depends(verify_api_key)])
