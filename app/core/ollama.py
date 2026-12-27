@@ -1,46 +1,86 @@
-"""Shared async HTTP client for local Ollama."""
+"""Shared async HTTP client helpers for local Ollama."""
 
 from __future__ import annotations
 
 import httpx
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Request, status
 
-from app.core.config import OLLAMA_BASE_URL, REQUEST_TIMEOUT
+from app.core.config import (
+    METADATA_TIMEOUT,
+    OLLAMA_BASE_URL,
+    REQUEST_TIMEOUT,
+    validate_local_url,
+)
 
-_client: httpx.AsyncClient | None = None
 
-
-def init_client() -> None:
-    global _client
-    _client = httpx.AsyncClient(
-        base_url=OLLAMA_BASE_URL,
-        timeout=httpx.Timeout(REQUEST_TIMEOUT, connect=5.0),
+def create_ollama_client(
+    base_url: str = OLLAMA_BASE_URL,
+    timeout: float = REQUEST_TIMEOUT,
+) -> httpx.AsyncClient:
+    """Create a loopback-only async HTTP client that never uses env proxies."""
+    validate_local_url(base_url)
+    return httpx.AsyncClient(
+        base_url=base_url,
+        timeout=httpx.Timeout(timeout, connect=min(5.0, timeout)),
+        trust_env=False,
+        follow_redirects=False,
     )
 
 
-async def close_client() -> None:
-    global _client
-    if _client is not None:
-        await _client.aclose()
-        _client = None
-
-
-def get_client() -> httpx.AsyncClient:
-    if _client is None:
+def get_client(request: Request) -> httpx.AsyncClient:
+    """FastAPI dependency returning the app-scoped Ollama HTTP client."""
+    client = getattr(request.app.state, "ollama_client", None)
+    if client is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Ollama HTTP client is not initialized.",
         )
-    return _client
+    return client
+
+
+def normalize_model_name(name: str) -> str:
+    """Normalize Ollama model names by adding ':latest' when no tag is present."""
+    cleaned = name.strip()
+    if not cleaned:
+        return ""
+    if ":" not in cleaned:
+        return f"{cleaned}:latest"
+    return cleaned
+
+
+def _extract_models(resp: httpx.Response) -> list[dict]:
+    data = resp.json()
+    if not isinstance(data, dict):
+        raise ValueError("Ollama response root must be a JSON object.")
+    models = data.get("models")
+    if models is None:
+        return []
+    if not isinstance(models, list):
+        raise ValueError("Ollama 'models' field must be a list.")
+    return [m for m in models if isinstance(m, dict)]
 
 
 async def fetch_installed_models(client: httpx.AsyncClient) -> list[dict]:
-    resp = await client.get("/api/tags")
+    resp = await client.get("/api/tags", timeout=METADATA_TIMEOUT)
     resp.raise_for_status()
-    return resp.json().get("models", [])
+    return _extract_models(resp)
 
 
 async def fetch_running_models(client: httpx.AsyncClient) -> list[dict]:
-    resp = await client.get("/api/ps")
+    resp = await client.get("/api/ps", timeout=METADATA_TIMEOUT)
     resp.raise_for_status()
-    return resp.json().get("models", [])
+    return _extract_models(resp)
+
+
+async def request_chat_completion(
+    client: httpx.AsyncClient,
+    payload: dict,
+) -> dict:
+    resp = await client.post("/api/chat", json=payload)
+    resp.raise_for_status()
+    data = resp.json()
+    if not isinstance(data, dict):
+        raise ValueError("Ollama chat response root must be a JSON object.")
+    if data.get("error"):
+        raise ValueError(f"Ollama returned error payload: {data.get('error')}")
+    return data
