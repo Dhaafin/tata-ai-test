@@ -6,7 +6,9 @@ import csv
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-DEFAULT_CSV_PATH = Path("Task Details/data/indikator.csv")
+from app.core.config import INDICATORS_CSV_PATH
+
+DEFAULT_CSV_PATH = Path(INDICATORS_CSV_PATH)
 
 # Verified policy target overrides when indikator.csv omits target_persen.
 # Source citations are recorded explicitly so every output is auditable.
