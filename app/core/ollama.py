@@ -84,3 +84,24 @@ async def request_chat_completion(
     if data.get("error"):
         raise ValueError(f"Ollama returned error payload: {data.get('error')}")
     return data
+
+
+async def request_embeddings(
+    client: httpx.AsyncClient,
+    model: str,
+    texts: list[str],
+) -> list[list[float]]:
+    """Request dense embeddings from local Ollama /api/embed."""
+    if not texts:
+        return []
+    resp = await client.post("/api/embed", json={"model": model, "input": texts})
+    resp.raise_for_status()
+    data = resp.json()
+    if not isinstance(data, dict):
+        raise ValueError("Ollama embed response root must be a JSON object.")
+    if data.get("error"):
+        raise ValueError(f"Ollama embed error: {data.get('error')}")
+    embeddings = data.get("embeddings")
+    if not isinstance(embeddings, list) or len(embeddings) != len(texts):
+        raise ValueError("Ollama embed response returned unexpected embedding count.")
+    return embeddings
