@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import health
+from app.api.routes import chat, health
 from app.core.config import DEFAULT_MODEL, OLLAMA_BASE_URL, validate_local_url
 from app.core.ollama import close_client, init_client
 
@@ -42,3 +42,4 @@ app = FastAPI(
 )
 
 app.include_router(health.router)
+app.include_router(chat.router)
