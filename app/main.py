@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 
-from app.api.routes import chat, health
+from app.api.routes import ask, chat, health
 from app.core.auth import hash_api_key, verify_api_key
 from app.core.config import (
     API_KEY,
@@ -15,11 +15,13 @@ from app.core.config import (
     HOST,
     MAX_CONCURRENT,
     OLLAMA_BASE_URL,
+    RAG_DB_PATH,
     validate_api_key,
     validate_local_host,
     validate_local_url,
 )
 from app.core.ollama import create_ollama_client
+from app.services.vector_store import SQLiteHybridStore
 
 logger = logging.getLogger("private-ai-server")
 
@@ -42,6 +44,7 @@ async def lifespan(app: FastAPI):
     client = create_ollama_client()
     app.state.ollama_client = client
     app.state.api_key_hash = hash_api_key(API_KEY)
+    app.state.rag_store = SQLiteHybridStore(RAG_DB_PATH)
     app.state.active_inferences = 0
     app.state.max_concurrent = MAX_CONCURRENT
 
@@ -67,3 +70,4 @@ app = FastAPI(
 
 app.include_router(health.router)
 app.include_router(chat.router, dependencies=[Depends(verify_api_key)])
+app.include_router(ask.router, dependencies=[Depends(verify_api_key)])
